@@ -1,65 +1,69 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-<title>PRE-REGISTROS</title>
-
-<link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <title>Talleres</title>
+  <link rel="stylesheet" href="styles.css">
 </head>
-
 <body>
 
-<img src="logo.png" class="logo">
+<div class="container">
 
-<h1>Bienvenido a los Talleres Educa-TIC´s</h1>
+  <img src="logo.png" class="logo">
 
-<p>Selecciona un taller del calendario y regístrate para asegurar tu lugar.</p>
+  <!-- Inicio -->
+  <div id="inicio">
+    <h1>Bienvenido</h1>
+    <button onclick="mostrarRegistro()">Crear cuenta nueva</button>
+    <button onclick="mostrarLogin()">Ya tengo ID</button>
+  </div>
 
-<h2>Calendario de Talleres</h2>
+  <!-- Registro -->
+  <div id="registro" class="hidden card">
+    <button class="back" onclick="volverInicio()">←</button>
+    <h2>Crear cuenta</h2>
 
-<div id="calendario"></div>
+    <input type="text" id="nombre" placeholder="Nombre completo"
+      oninput="this.value = this.value.toUpperCase()">
 
-<form id="registroForm">
+    <input type="number" id="edad" placeholder="Edad">
 
-<input type="text" id="nombre" placeholder="Nombre completo" required>
+    <input type="text" id="localidad" placeholder="Localidad"
+      oninput="this.value = this.value.toUpperCase()">
 
-<input type="tel" id="celular" placeholder="Número de celular" required>
+    <input type="text" id="celular" placeholder="Celular">
 
-<input type="text" id="ciudad" placeholder="Ciudad / Localidad" required>
+    <button onclick="crearCuenta()">Registrarse</button>
+  </div>
 
-<input type="number" id="edad" placeholder="Edad" required>
+  <!-- Login -->
+  <div id="login" class="hidden card">
+    <button class="back" onclick="volverInicio()">←</button>
+    <h2>Ingresar con ID</h2>
+    <input type="text" id="idUsuario" placeholder="Ingresa tu ID">
+    <button onclick="entrar()">Entrar</button>
+  </div>
 
-<!-- INPUT OCULTO DEL TALLER -->
-<input type="hidden" id="taller">
+  <!-- Talleres -->
+  <div id="talleres" class="hidden">
+    <button class="back" onclick="volverInicio()">←</button>
+    <h2>Selecciona un taller</h2>
+    <div id="listaTalleres"></div>
+  </div>
 
-<button type="submit">Enviar registro</button>
+</div>
 
-</form>
+<!-- Modal -->
+<div id="modal" class="modal hidden">
+  <div class="modal-content">
+    <h3>Información</h3>
+    <p id="datosRegistro"></p>
 
-<p id="mensaje"></p>
-
-<!-- MODAL TIPO TICKET -->
-<div id="modalID" class="modal">
-  <div class="modal-contenido">
-
-    <h2>🎫 Confirmación de Registro</h2>
-
-    <p id="textoID"></p>
-
-    <p><strong>Guarda este ID, será tu acceso al taller</strong></p>
-
-    <p style="color:red;">📸 Toma captura de pantalla</p>
-
-    <p>Redirigiendo en <span id="contador">30</span> segundos...</p>
-
-    <button id="btnWA">Confirmar por WhatsApp</button>
-
+    <button onclick="enviarWhatsApp()">Confirmar por WhatsApp</button>
+    <button onclick="cerrarModal()">Cerrar</button>
   </div>
 </div>
 
 <script src="script.js"></script>
-
 </body>
 </html>

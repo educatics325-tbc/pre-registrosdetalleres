@@ -1,156 +1,199 @@
-const form = document.getElementById("registroForm");
-const mensaje = document.getElementById("mensaje");
+const URL = "https://script.google.com/macros/s/AKfycbyWAnsHucALiWzTwySt0KNlz188o9woYKg9IDTI9N_y2PP5PQg6yU0IQYP93PKK4ZlW/exec";
 
-form.addEventListener("submit", function(e) {
-
-e.preventDefault();
-
-const nombre = document.getElementById("nombre").value;
-const celular = document.getElementById("celular").value;
-const ciudad = document.getElementById("ciudad").value;
-const edad = document.getElementById("edad").value;
-const taller = document.getElementById("taller").value;
-
-// 🚫 VALIDAR TALLER
-if (!taller || taller === "") {
-mensaje.textContent = "⚠️ Selecciona un taller del calendario";
-mensaje.style.color = "red";
-return;
-}
-
-// SOLO GENERAMOS PIN (EL ID VIENE DEL SERVIDOR)
-const datos = {
-nombre,
-celular,
-ciudad,
-edad,
-taller
+let usuarioActual = {
+  id: "",
+  nombre: ""
 };
 
-// ENVIAR A GOOGLE SHEETS
-fetch("https://script.google.com/macros/s/AKfycbyODgb2YNB8dy6W8OMJJbZZM6hTyc06pJBpOdTYNk_yNqfWI96LKa7d28e57VGZK_9s0A/exec", {
-method: "POST",
-body: JSON.stringify(datos)
-})
-.then(res => res.json()) // 👈 IMPORTANTE
-.then(respuesta => {
+let ultimoRegistro = {};
 
-// 🔥 USAR DATOS REALES DEL SERVIDOR
-const id = respuesta.id;
-const pin = respuesta.pin;
-
-// ===== MODAL =====
-const modal = document.getElementById("modalID");
-const textoID = document.getElementById("textoID");
-const contador = document.getElementById("contador");
-const btnWA = document.getElementById("btnWA");
-
-textoID.innerHTML =
-"👤 <b>Nombre:</b> " + nombre + "<br>" +
-"📚 <b>Taller:</b> " + taller + "<br>" +
-"🔑 <b>ID:</b> " + id + "<br>" +
-"🔒 <b>PIN:</b> " + pin;
-
-modal.style.display = "flex";
-
-// ===== BOTÓN WHATSAPP =====
-const telefono = "527297345453";
-
-const mensajeWA =
-"Hola, me registré al taller.\n\n" +
-"Nombre: " + nombre + "\n" +
-"Taller: " + taller + "\n" +
-"PIN: " + pin + "\n" +
-"ID: " + id;
-
-const url = "https://api.whatsapp.com/send?phone=" + telefono + "&text=" + encodeURIComponent(mensajeWA);
-
-btnWA.onclick = function(){
-window.open(url, "_blank");
-};
-
-// ===== CUENTA REGRESIVA 30 SEG =====
-let tiempo = 30;
-contador.textContent = tiempo;
-
-const intervalo = setInterval(() => {
-tiempo--;
-contador.textContent = tiempo;
-
-if (tiempo === 0) {
-clearInterval(intervalo);
-modal.style.display = "none";
-}
-}, 1000);
-
-// LIMPIAR FORM
-form.reset();
-document.getElementById("taller").value = "";
-
-})
-.catch(error => {
-mensaje.textContent = "❌ Error, intenta de nuevo";
-mensaje.style.color = "red";
-});
-
-});
-
-
-// ===== CALENDARIO =====
-
-const calendario = document.getElementById("calendario");
-
-fetch("https://script.google.com/macros/s/AKfycbwvouTmQAkQVRwmvoFR4DnJj8WV45GNHb6mnnYd8XVZ0hs0Gv-2xf2cVvh4vop1IbNKBw/exec")
-.then(res => res.json())
-.then(data => {
-
-data.forEach(t => {
-
-const div = document.createElement("div");
-div.className = "dia";
-
-let fecha = new Date(t.fecha);
-
-let fechaBonita = fecha.toLocaleDateString("es-MX", {
-day: "numeric",
-month: "long",
-year: "numeric"
-});
-
-let cuposTexto = "";
-
-if (t.cupos <= 0) {
-cuposTexto = "❌ AGOTADO";
-div.style.background = "#ffd6d6";
-} else {
-cuposTexto = "Quedan " + t.cupos + " lugares";
-div.style.background = "#eaffea";
+// Navegación
+function mostrarRegistro() {
+  ocultarTodo();
+  document.getElementById("registro").classList.remove("hidden");
 }
 
-div.innerHTML =
-"<strong>" + fechaBonita + "</strong> - " +
-t.taller + " (" + t.hora + ")" +
-"<br><small>" + cuposTexto + "</small>";
-
-if (t.cupos > 0) {
-
-div.style.cursor = "pointer";
-
-div.onclick = function(){
-
-document.getElementById("taller").value =
-t.taller + " | " + fechaBonita + " | " + t.hora;
-
-mensaje.textContent =
-"✅ Taller seleccionado: " + t.taller + " (" + t.hora + ")";
-mensaje.style.color = "green";
-
-};
-
+function mostrarLogin() {
+  ocultarTodo();
+  document.getElementById("login").classList.remove("hidden");
 }
 
-calendario.appendChild(div);
+function volverInicio() {
+  ocultarTodo();
+  document.getElementById("inicio").classList.remove("hidden");
+}
 
-});
+function ocultarTodo() {
+  const secciones = document.querySelectorAll(".container > div");
+  secciones.forEach(div => div.classList.add("hidden"));
+}
 
-});
+// Crear cuenta
+async function crearCuenta() {
+  const nombre = document.getElementById("nombre").value.trim().toUpperCase();
+  const edad = document.getElementById("edad").value;
+  const localidad = document.getElementById("localidad").value.trim().toUpperCase();
+  const celular = document.getElementById("celular").value.trim();
+
+  if (!nombre || !edad || !localidad || !celular) {
+    alert("Completa todos los campos");
+    return;
+  }
+
+  const datos = {
+    accion: "crearUsuario",
+    nombre,
+    edad,
+    localidad,
+    celular
+  };
+
+  const res = await fetch(URL, {
+    method: "POST",
+    body: JSON.stringify(datos)
+  });
+
+  const data = await res.json();
+
+  usuarioActual.id = data.id;
+  usuarioActual.nombre = nombre;
+
+  ultimoRegistro = {
+    nombre: nombre,
+    id: data.id
+  };
+
+  if (data.existe) {
+    mostrarModal(`
+      ⚠️ Ya estás registrado<br><br>
+      Nombre: ${nombre}<br>
+      Tu ID es: <b>${data.id}</b>
+    `);
+  } else {
+    mostrarModal(`
+      ✅ Registro exitoso<br><br>
+      Nombre: ${nombre}<br>
+      Tu ID es: <b>${data.id}</b><br><br>
+      Toma captura de este ID
+    `);
+  }
+}
+
+// Login
+async function entrar() {
+  const id = document.getElementById("idUsuario").value.trim();
+
+  if (!id) {
+    alert("Ingresa tu ID");
+    return;
+  }
+
+  const res = await fetch(URL, {
+    method: "POST",
+    body: JSON.stringify({ accion: "validarID", id: id })
+  });
+
+  const data = await res.json();
+
+  if (data.valido) {
+    usuarioActual.id = id;
+    usuarioActual.nombre = data.nombre;
+
+    cargarTalleres();
+  } else {
+    alert("ID no válido");
+  }
+}
+
+// Talleres
+async function cargarTalleres() {
+  ocultarTodo();
+  document.getElementById("talleres").classList.remove("hidden");
+
+  const res = await fetch(URL, {
+    method: "POST",
+    body: JSON.stringify({ accion: "obtenerTalleres" })
+  });
+
+  const talleres = await res.json();
+
+  const contenedor = document.getElementById("listaTalleres");
+  contenedor.innerHTML = "";
+
+  talleres.forEach(t => {
+    let div = document.createElement("div");
+    div.classList.add("card");
+
+    div.innerHTML = `
+      <p><b>${t.nombre}</b></p>
+      <p>${t.fecha} - ${t.hora}</p>
+      <p>Cupo: ${t.cupo}</p>
+      <button onclick="inscribirse('${t.nombre}', '${t.fecha}')">Inscribirse</button>
+    `;
+
+    contenedor.appendChild(div);
+  });
+}
+
+// Inscribirse
+async function inscribirse(taller, fecha) {
+
+  if (!usuarioActual.id) {
+    alert("Debes iniciar sesión primero");
+    return;
+  }
+
+  const res = await fetch(URL, {
+    method: "POST",
+    body: JSON.stringify({
+      accion: "registrarTaller",
+      id: usuarioActual.id,
+      taller: taller
+    })
+  });
+
+  const data = await res.json();
+
+  if (data.success) {
+
+    ultimoRegistro = {
+      nombre: usuarioActual.nombre,
+      id: usuarioActual.id,
+      taller: taller,
+      fecha: fecha
+    };
+
+    mostrarModal(`
+      ✅ Inscripción exitosa<br><br>
+      Nombre: ${usuarioActual.nombre}<br>
+      ID: ${usuarioActual.id}<br>
+      Taller: ${taller}<br>
+      Fecha: ${fecha}
+    `);
+
+  } else {
+    alert("Sin cupo disponible");
+  }
+}
+
+// Modal
+function mostrarModal(texto) {
+  document.getElementById("datosRegistro").innerHTML = texto;
+  document.getElementById("modal").classList.remove("hidden");
+}
+
+function cerrarModal() {
+  document.getElementById("modal").classList.add("hidden");
+}
+
+// WhatsApp
+function enviarWhatsApp() {
+  let numero = "527297345453";
+
+  let mensaje = `Hola, me inscribí al taller de: ${ultimoRegistro.taller}
+El día: ${ultimoRegistro.fecha}
+Mi nombre es: ${ultimoRegistro.nombre}
+Mi ID es: ${ultimoRegistro.id}`;
+
+  window.open(`https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}`);
+}
