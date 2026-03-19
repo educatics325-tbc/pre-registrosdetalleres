@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+´<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
@@ -23,13 +23,15 @@
     <button class="back" onclick="volverInicio()">←</button>
     <h2>Crear cuenta</h2>
 
+    <!-- 🔥 LIMPIEZA PRO -->
     <input type="text" id="nombre" placeholder="Nombre completo"
-      oninput="this.value = this.value.toUpperCase()">
+      oninput="limpiarTexto(this)">
 
     <input type="number" id="edad" placeholder="Edad">
 
+    <!-- 🔥 LIMPIEZA PRO -->
     <input type="text" id="localidad" placeholder="Localidad"
-      oninput="this.value = this.value.toUpperCase()">
+      oninput="limpiarTexto(this)">
 
     <input type="text" id="celular" placeholder="Celular">
 

@@ -1,4 +1,4 @@
-const URL = "https://script.google.com/macros/s/AKfycbyWAnsHucALiWzTwySt0KNlz188o9woYKg9IDTI9N_y2PP5PQg6yU0IQYP93PKK4ZlW/exec";
+const URL = "https://script.google.com/macros/s/AKfycbxedtrjwED6XLyF4eFRy22qoAdoywuLeGThcbj_PedKOU2h-MhldSa4SsNEwrhgkUqy/exec";
 
 let usuarioActual = {
   id: "",
@@ -6,6 +6,19 @@ let usuarioActual = {
 };
 
 let ultimoRegistro = {};
+
+// 🔥 NOTIFICACIÓN TIPO APP
+function mostrarToast(texto) {
+  let toast = document.createElement("div");
+  toast.innerText = texto;
+  toast.className = "toast";
+
+  document.body.appendChild(toast);
+
+  setTimeout(() => {
+    toast.remove();
+  }, 3000);
+}
 
 // Navegación
 function mostrarRegistro() {
@@ -28,17 +41,32 @@ function ocultarTodo() {
   secciones.forEach(div => div.classList.add("hidden"));
 }
 
+// 🔥 LIMPIAR TEXTO
+function limpiarTexto(input) {
+  let valor = input.value;
+
+  valor = valor.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  valor = valor.replace(/[^A-Za-z\s]/g, "");
+  valor = valor.replace(/^\s+/, "");
+  valor = valor.replace(/\s+/g, " ");
+  valor = valor.toUpperCase();
+
+  input.value = valor;
+}
+
 // Crear cuenta
 async function crearCuenta() {
-  const nombre = document.getElementById("nombre").value.trim().toUpperCase();
+  const nombre = document.getElementById("nombre").value.trim();
   const edad = document.getElementById("edad").value;
-  const localidad = document.getElementById("localidad").value.trim().toUpperCase();
+  const localidad = document.getElementById("localidad").value.trim();
   const celular = document.getElementById("celular").value.trim();
 
   if (!nombre || !edad || !localidad || !celular) {
-    alert("Completa todos los campos");
+    mostrarToast("Completa todos los campos");
     return;
   }
+
+  mostrarToast("Registrando...");
 
   const datos = {
     accion: "crearUsuario",
@@ -84,9 +112,11 @@ async function entrar() {
   const id = document.getElementById("idUsuario").value.trim();
 
   if (!id) {
-    alert("Ingresa tu ID");
+    mostrarToast("Ingresa tu ID");
     return;
   }
+
+  mostrarToast("Validando...");
 
   const res = await fetch(URL, {
     method: "POST",
@@ -101,11 +131,11 @@ async function entrar() {
 
     cargarTalleres();
   } else {
-    alert("ID no válido");
+    mostrarToast("ID no válido");
   }
 }
 
-// Talleres
+// 🔥 CALENDARIO NIVEL DIOS
 async function cargarTalleres() {
   ocultarTodo();
   document.getElementById("talleres").classList.remove("hidden");
@@ -117,30 +147,72 @@ async function cargarTalleres() {
 
   const talleres = await res.json();
 
+  const res2 = await fetch(URL, {
+    method: "POST",
+    body: JSON.stringify({
+      accion: "obtenerMisTalleres",
+      id: usuarioActual.id
+    })
+  });
+
+  const misTalleres = await res2.json();
+
   const contenedor = document.getElementById("listaTalleres");
   contenedor.innerHTML = "";
 
+  let grupos = {};
+
   talleres.forEach(t => {
-    let div = document.createElement("div");
-    div.classList.add("card");
-
-    div.innerHTML = `
-      <p><b>${t.nombre}</b></p>
-      <p>${t.fecha} - ${t.hora}</p>
-      <p>Cupo: ${t.cupo}</p>
-      <button onclick="inscribirse('${t.nombre}', '${t.fecha}')">Inscribirse</button>
-    `;
-
-    contenedor.appendChild(div);
+    if (!grupos[t.fecha]) grupos[t.fecha] = [];
+    grupos[t.fecha].push(t);
   });
+
+  for (let fecha in grupos) {
+
+    let grupoDiv = document.createElement("div");
+    grupoDiv.classList.add("fecha-grupo");
+
+    grupoDiv.innerHTML = `<div class="fecha-titulo">📅 ${fecha}</div>`;
+
+    grupos[fecha].forEach(t => {
+
+      let yaInscrito = misTalleres.includes(t.nombre);
+
+      let card = document.createElement("div");
+      card.classList.add("taller-card");
+
+      card.innerHTML = `
+        <p><b>${t.nombre}</b></p>
+        <p>🕒 ${t.hora}</p>
+        <p>👥 Cupo: ${t.cupo}</p>
+        ${
+          yaInscrito
+            ? `<button disabled style="background:gray">YA INSCRITO</button>`
+            : `<button onclick="inscribirse('${t.nombre}', '${t.fecha}', this)">
+                Inscribirme
+              </button>`
+        }
+      `;
+
+      grupoDiv.appendChild(card);
+    });
+
+    contenedor.appendChild(grupoDiv);
+  }
 }
 
 // Inscribirse
-async function inscribirse(taller, fecha) {
+async function inscribirse(taller, fecha, btn) {
 
   if (!usuarioActual.id) {
-    alert("Debes iniciar sesión primero");
+    mostrarToast("Debes iniciar sesión primero");
     return;
+  }
+
+  // 🔥 EFECTO BOTÓN
+  if (btn) {
+    btn.innerText = "Cargando...";
+    btn.disabled = true;
   }
 
   const res = await fetch(URL, {
@@ -171,8 +243,14 @@ async function inscribirse(taller, fecha) {
       Fecha: ${fecha}
     `);
 
+    mostrarToast("Registrado correctamente");
+
+    cargarTalleres();
+
+  } else if (data.mensaje === "YA INSCRITO") {
+    mostrarToast("Ya estás inscrito en este taller");
   } else {
-    alert("Sin cupo disponible");
+    mostrarToast("Sin cupo disponible");
   }
 }
 
